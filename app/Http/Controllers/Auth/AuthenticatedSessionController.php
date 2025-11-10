@@ -24,11 +24,19 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
+        // Authenticate user using Laravel Breeze's login form
         $request->authenticate();
 
+        // Regenerate session for security
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // ✅ Check if user has selected a role yet
+        if (auth()->user()->role === null) {
+            return redirect('/select-role');
+        }
+
+        // ✅ If role exists, go to dashboard
+        return redirect()->intended('/dashboard');
     }
 
     /**
@@ -36,12 +44,14 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        // Log user out
         Auth::guard('web')->logout();
 
+        // Invalidate session & regenerate CSRF token
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
+        // ✅ Redirect to home (login or landing)
         return redirect('/');
     }
 }

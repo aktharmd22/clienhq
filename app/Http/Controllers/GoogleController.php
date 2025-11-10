@@ -9,15 +9,23 @@ use Illuminate\Support\Facades\Auth;
 
 class GoogleController extends Controller
 {
+    /**
+     * Redirect to Google OAuth page.
+     */
     public function redirectToGoogle()
     {
         return Socialite::driver('google')->redirect();
     }
 
+    /**
+     * Handle Google OAuth callback.
+     */
     public function handleGoogleCallback()
     {
         try {
             $googleUser = Socialite::driver('google')->user();
+
+            // ✅ Create or update user record
             $user = User::updateOrCreate(
                 ['email' => $googleUser->getEmail()],
                 [
@@ -28,9 +36,17 @@ class GoogleController extends Controller
                 ]
             );
 
+            // ✅ Log the user in
             Auth::login($user);
 
+            // ✅ If user has no role yet, send to role selection
+            if ($user->role === null) {
+                return redirect('/select-role');
+            }
+
+            // ✅ Otherwise go to dashboard
             return redirect('/dashboard');
+
         } catch (\Exception $e) {
             return redirect('/login')->with('error', 'Login failed, please try again.');
         }
